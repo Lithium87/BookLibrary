@@ -1,4 +1,5 @@
-﻿using BookLibrary.Models;
+﻿using Microsoft.Extensions.Logging;
+using BookLibrary.Models;
 using BookLibrary.Services;
 
 namespace BookLibrary.UI
@@ -6,10 +7,12 @@ namespace BookLibrary.UI
     internal class ConsoleMenu
     {
         private readonly ILibrary _library;
+        private readonly ILogger<ConsoleMenu> _logger;
 
-        public ConsoleMenu(ILibrary library)
+        public ConsoleMenu(ILibrary library, ILogger<ConsoleMenu> logger)
         {
             _library = library;
+            _logger = logger;
         }
 
         private void ShowMenu()
@@ -77,14 +80,15 @@ namespace BookLibrary.UI
 
         private void AddBook()
         {
+            string title = ReadString("Title: ");
+            string author = ReadString("Author: ");
+            int year = ReadInt("Year: ");
+            int pages = ReadInt("Pages: ");
+            string isbn = ReadString("ISBN: ");
+            string category = ReadString("Category: ");
+
             try
-            {
-                string title = ReadString("Title: ");
-                string author = ReadString("Author: ");
-                int year = ReadInt("Year: ");
-                int pages = ReadInt("Pages: ");
-                string isbn = ReadString("ISBN: ");
-                string category = ReadString("Category: ");
+            {                
 
                 Book book = new Book(title, author, year, pages, isbn, category);
 
@@ -95,6 +99,7 @@ namespace BookLibrary.UI
             catch (Exception ex)
             {
                 Console.WriteLine($"Error adding book: {ex.Message}");
+                _logger.LogError(ex, "An error occurred while adding the book with ISBN {Isbn} to the library.", isbn);
             }
         }
 

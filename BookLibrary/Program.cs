@@ -35,6 +35,8 @@ namespace BookLibrary
 
             services.AddSingleton<ILibrary, Library>();
 
+            services.AddSingleton<ConsoleMenu>();
+
             ServiceProvider serviceProvider = services.BuildServiceProvider();
 
             
@@ -42,7 +44,7 @@ namespace BookLibrary
             {
                 ILibrary library = serviceProvider.GetRequiredService<ILibrary>();
 
-                ConsoleMenu consoleMenu = new ConsoleMenu(library);
+                ConsoleMenu consoleMenu = serviceProvider.GetRequiredService<ConsoleMenu>();
 
                 consoleMenu.Run();
 

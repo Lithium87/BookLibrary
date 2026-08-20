@@ -42,17 +42,9 @@ namespace BookLibrary.Services
                 }
             }
 
-            try
-            {
                 this._books.Add(book);
 
                 _logger.LogInformation("Book added to the library. ISBN: {Isbn}, Title: {Title}.", book.Isbn, book.Title);
-            }
-            catch (Exception ex) 
-            {
-                _logger.LogError(ex, "An error occurred while adding the book with ISBN {Isbn} to the library.", book.Isbn);
-                throw;
-            }
         }
 
         public IReadOnlyList<Book> GetAllBooks()
