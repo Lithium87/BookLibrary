@@ -1,14 +1,18 @@
 ﻿using System.Text.Json;
+using BookLibrary.Factories;
+using BookLibrary.Models;
 
 namespace BookLibrary.Services
 {
-    internal class JsonStorage<T> : IStorage<T>
+    internal class JsonStorage<T, TDto> : IStorage<T> where T : IEntity
     {
         private readonly string _filePath;
+        private readonly IFactory<T, TDto> _factory;
 
-        public JsonStorage(string filePath)
+        public JsonStorage(string filePath, IFactory<T, TDto> factory)
         {
             _filePath = filePath;
+            _factory = factory;
         }
 
         public void Save(IEnumerable<T> items)
@@ -47,7 +51,8 @@ namespace BookLibrary.Services
             try
             {
                 string json = File.ReadAllText(_filePath);
-                return JsonSerializer.Deserialize<List<T>>(json) ?? new List<T>();
+                List<TDto> dtos = JsonSerializer.Deserialize<List<TDto>>(json) ?? new List<TDto>();
+                return dtos.Select(dto => _factory.Reconstitute(dto)).ToList();
             }
             catch(JsonException ex)
             {

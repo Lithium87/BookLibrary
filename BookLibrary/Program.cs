@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using BookLibrary.Services;
 using BookLibrary.UI;
 using BookLibrary.Models;
+using BookLibrary.Factories;
 
 namespace BookLibrary
 {
@@ -30,8 +31,12 @@ namespace BookLibrary
                 builder.AddSerilog(Log.Logger);
             });
 
-            services.AddSingleton<IStorage<Book>>(
-                _ => new JsonStorage<Book>(Path.Combine("Data", "books.json")));
+            services.AddSingleton<IFactory<Book, BookDto>, BookFactory>();
+
+            services.AddSingleton<IStorage<Book>>(serviceProvider =>
+                new JsonStorage<Book, BookDto>(
+                    Path.Combine("Data", "books.json"),
+                    serviceProvider.GetRequiredService<IFactory<Book, BookDto>>()));
 
             services.AddSingleton<ILibrary, Library>();
 
@@ -39,7 +44,7 @@ namespace BookLibrary
 
             ServiceProvider serviceProvider = services.BuildServiceProvider();
 
-            
+
             try
             {
                 ILibrary library = serviceProvider.GetRequiredService<ILibrary>();
@@ -48,7 +53,14 @@ namespace BookLibrary
 
                 consoleMenu.Run();
 
+                foreach (Book book in library.GetAllBooks())
+                {
+                    Console.WriteLine($"ID: {book.Id}, Title: {book.Title}, Author: {book.Author}");
+                }
+
                 library.SaveLibrary();
+
+                
             }
             catch (StorageException ex)
             {

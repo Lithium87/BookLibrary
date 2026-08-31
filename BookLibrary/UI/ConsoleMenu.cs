@@ -90,7 +90,7 @@ namespace BookLibrary.UI
             try
             {                
 
-                Book book = new Book(title, author, year, pages, isbn, category);
+                Book book = new Book(Guid.NewGuid(), title, author, year, pages, isbn, category);
 
                 _library.AddBook(book);
 
