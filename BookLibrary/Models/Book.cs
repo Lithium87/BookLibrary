@@ -71,7 +71,7 @@ namespace BookLibrary.Models
 
         public override string ToString()
         {
-            return $"ID: {Id}\n" +
+            return 
                    $"Title: {Title}\n" +
                    $"Author: {Author}\n" +
                    $"Year: {Year}\n" +

@@ -1,4 +1,6 @@
-﻿using BookLibrary.Models;
+﻿using BookLibrary.Factories;
+using BookLibrary.Models;
+using BookLibrary.DTOs;
 using Microsoft.Extensions.Logging;
 
 namespace BookLibrary.Services
@@ -8,22 +10,56 @@ namespace BookLibrary.Services
         private readonly List<Book> _books;
         private readonly IStorage<Book> _storage;
         private readonly ILogger<Library> _logger;
+        private readonly List<BookCopy> _bookCopies;
+        private readonly IStorage<BookCopy> _bookCopyStorage;
+        private readonly IFactory<BookCopy, BookCopyDto> _bookCopyFactory;
 
-        public Library(IStorage<Book> storage, ILogger<Library> logger)
+        public Library(
+            IStorage<Book> storage, 
+            ILogger<Library> logger, 
+            IStorage<BookCopy> bookCopyStorage, 
+            IFactory<BookCopy, BookCopyDto> bookCopyFactory)
         {
             _storage = storage;
             _logger = logger;
+            _bookCopyStorage = bookCopyStorage;
+            _bookCopyFactory = bookCopyFactory;
             try
             {
                 _books = storage.Load().ToList();
+                _bookCopies = bookCopyStorage.Load().ToList();
 
-                _logger.LogInformation("Library loaded successfully with {Count} books.", _books.Count);
+                _logger.LogInformation("Library loaded successfully with {BookCount} books and {BookCopyCount} book copies.",
+                    _books.Count,
+                    _bookCopies.Count);
             }
             catch(StorageException ex)
             {
                 _logger.LogCritical(ex, "Failed to load the library from storage.");
 
                 throw;
+            }
+
+            MigrateBookCopies();
+        }
+
+        private void MigrateBookCopies()
+        {
+            foreach (var book in _books)
+            {
+                var existingCopies = _bookCopies.Where(bc => bc.BookId == book.Id).ToList();
+                if (!existingCopies.Any())
+                {
+                    BookCopyDto dto = new BookCopyDto
+                    {
+                        BookId = book.Id,
+                    };
+                    BookCopy bookCopy = _bookCopyFactory.Create(dto);
+                    _bookCopies.Add(bookCopy);
+                    _logger.LogInformation("Migrated book copy for book with ISBN: {Isbn}, Title: {Title}.",
+                        book.Isbn,
+                        book.Title);
+                }
             }
         }
 
@@ -34,17 +70,34 @@ namespace BookLibrary.Services
                 throw new ArgumentNullException(nameof(book), "Book cannot be null.");
             }
            
-            foreach(Book existingBook in this._books)
+            Book? existingBook = this._books.FirstOrDefault(b => b.Isbn == book.Isbn);
+
+            if(existingBook is null)
             {
-                if (existingBook.Isbn == book.Isbn)
+                _books.Add(book);
+
+                BookCopyDto dto = new BookCopyDto
                 {
-                    throw new InvalidOperationException($"A book with ISBN {book.Isbn} already exists in the library.");
-                }
+                    BookId = book.Id,
+                };
+                BookCopy bookCopy = _bookCopyFactory.Create(dto);
+                _bookCopies.Add(bookCopy);
+                _logger.LogInformation("New book added with first copy. ISBN: {Isbn}, Title: {Title}.", book.Isbn, book.Title);
+            }
+            else
+            {
+                BookCopyDto dto = new BookCopyDto
+                {
+                    BookId = existingBook.Id,
+                };
+                BookCopy bookCopy = _bookCopyFactory.Create(dto);
+                _bookCopies.Add(bookCopy);
+                _logger.LogInformation("New copy added for existing book. ISBN: {Isbn}, Title: {Title}.", 
+                    existingBook.Isbn, 
+                    existingBook.Title);
             }
 
-                this._books.Add(book);
-
-                _logger.LogInformation("Book added to the library. ISBN: {Isbn}, Title: {Title}.", book.Isbn, book.Title);
+                
         }
 
         public IReadOnlyList<Book> GetAllBooks()
@@ -117,14 +170,22 @@ namespace BookLibrary.Services
             try
             {
                 _storage.Save(_books);
+                _bookCopyStorage.Save(_bookCopies);
 
-                _logger.LogInformation("Library saved successfully with {Count} books.", _books.Count);
+                _logger.LogInformation("Library saved successfully with {BookCount} books and {BookCopyCount} book copies.",
+                    _books.Count,
+                    _bookCopies.Count);
             }
             catch (StorageException ex)
             {
                 _logger.LogError(ex, "An error occurred while saving the library.");
                 throw;
             }
+        }
+
+        public IReadOnlyList<BookCopy> GetBookCopies(Guid bookId)
+        {
+            return _bookCopies.Where(bc => bc.BookId == bookId).ToList();
         }
     }
 }

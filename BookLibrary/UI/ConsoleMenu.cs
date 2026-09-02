@@ -197,17 +197,23 @@ namespace BookLibrary.UI
 
         private void ShowAllBooks()
         {
-            foreach (Book b in _library.GetAllBooks())
+            IReadOnlyList<Book> books = _library.GetAllBooks();
+
+            if (books.Count == 0)
             {
-                IReadOnlyList<Book> books = _library.GetAllBooks();
+                Console.WriteLine("Library is empty!");
+                return;
+            }
 
-                if(books.Count == 0)
-                {
-                    Console.WriteLine("Library is empty!");
-                    return;
-                }
+            foreach (Book book in books)
+            {                
+                IReadOnlyList<BookCopy> copies = _library.GetBookCopies(book.Id);
 
-                Console.WriteLine(b);
+                int availableCopies = copies.Count(copy => copy.Available);
+
+                Console.WriteLine(book);
+                Console.WriteLine($"All Copies: {copies.Count}");
+                Console.WriteLine($"Available Copies: {availableCopies}");
                 Console.WriteLine("-------------------------");
             }
         }

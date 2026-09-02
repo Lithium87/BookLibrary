@@ -1,10 +1,11 @@
-﻿using Serilog;
-using Serilog.Templates;
-using Microsoft.Extensions.DependencyInjection;
+﻿using BookLibrary.DTOs;
+using BookLibrary.Factories;
+using BookLibrary.Models;
 using BookLibrary.Services;
 using BookLibrary.UI;
-using BookLibrary.Models;
-using BookLibrary.Factories;
+using Microsoft.Extensions.DependencyInjection;
+using Serilog;
+using Serilog.Templates;
 
 namespace BookLibrary
 {
@@ -37,6 +38,13 @@ namespace BookLibrary
                 new JsonStorage<Book, BookDto>(
                     Path.Combine("Data", "books.json"),
                     serviceProvider.GetRequiredService<IFactory<Book, BookDto>>()));
+
+            services.AddSingleton<IFactory<BookCopy, BookCopyDto>, BookCopyFactory>();
+
+            services.AddSingleton<IStorage<BookCopy>>(serviceProvider =>
+                new JsonStorage<BookCopy, BookCopyDto>(
+                    Path.Combine("Data", "bookCopies.json"),
+                    serviceProvider.GetRequiredService<IFactory<BookCopy, BookCopyDto>>()));
 
             services.AddSingleton<ILibrary, Library>();
 

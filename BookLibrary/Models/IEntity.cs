@@ -1,7 +1,7 @@
 ﻿
 namespace BookLibrary.Models
 {
-    internal interface IEntity
+    public interface IEntity
     {
         Guid Id { get; }
     }
