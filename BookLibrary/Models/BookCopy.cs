@@ -28,5 +28,23 @@ namespace BookLibrary.Models
             : this(Guid.NewGuid(), bookId, true)
         {
         }
+
+        public void Borrow()
+        {
+            if (!Available)
+            {
+                throw new InvalidOperationException("Book copy is not available for borrowing.");
+            }
+            Available = false;
+        }
+
+        public void Return()
+        {
+            if (Available)
+            {
+                throw new InvalidOperationException("Book copy is already available.");
+            }
+            Available = true;
+        }
     }
 }

@@ -28,6 +28,8 @@ namespace BookLibrary.UI
             Console.WriteLine("5. Find books by title");
             Console.WriteLine("6. Find books by author");
             Console.WriteLine("7. Find books by category");
+            Console.WriteLine("8. Borrow book");
+            Console.WriteLine("9. Return book");
             Console.WriteLine("0. Exit");
             Console.WriteLine();
         }
@@ -218,6 +220,122 @@ namespace BookLibrary.UI
             }
         }
 
+        private void BorrowBook()
+        {
+            string title = ReadString("Title: ");
+
+            try
+            {
+                IReadOnlyList<Book> books = _library.FindBooksByTitle(title);
+
+                if (books.Count == 0)
+                {
+                    Console.WriteLine("No books found with the given title.");
+                    return;
+                }
+
+                if (books.Count == 1)
+                {
+                    Book book = books[0];
+                    Console.WriteLine($"Borrowing book: {book.Title}");
+
+                    IReadOnlyList<BookCopy> copies = _library.GetBookCopies(book.Id);
+                    int availableCopies = copies.Count(copy => copy.Available);
+
+                    if(availableCopies == 0)
+                    {
+                        Console.WriteLine("No available copies to borrow.");
+                        return;
+                    }
+
+                    _library.BorrowBook(book.Isbn);
+                    Console.WriteLine("Book borrowed successfully.");
+                }
+
+                if(books.Count > 1)
+                {
+                    Console.WriteLine("Multiple books found with the given title:");
+                    DisplayBooksForSelection(books);
+
+                    int userChoice = ReadInt("Select the number of the book you want to borrow: ");
+
+                    if (userChoice < 1 || userChoice > books.Count)
+                    {
+                        Console.WriteLine("Invalid selection.");
+                        return;
+                    }
+
+                    Book selectedBook = books[userChoice - 1];
+
+                    IReadOnlyList<BookCopy> copies = _library.GetBookCopies(selectedBook.Id);
+                    int availableCopies = copies.Count(copy => copy.Available);
+
+                    if (availableCopies == 0)
+                    {
+                        Console.WriteLine("No available copies to borrow.");
+                        return;
+                    }
+
+                    _library.BorrowBook(selectedBook.Isbn);
+                    Console.WriteLine("Book borrowed successfully.");
+                }
+            }
+            catch (ArgumentException ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+            catch(InvalidOperationException ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+
+        private void ReturnBook()
+        {
+            IReadOnlyList<BookLoan> activeLoans = _library.GetActiveLoans();
+
+            if(activeLoans.Count == 0)
+            {
+                Console.WriteLine("No active loans found.");
+                return;
+            }
+
+            for(int i = 0; i < activeLoans.Count; i++)
+            {
+                BookLoan bookLoan = activeLoans[i];
+                BookCopy? bookCopy = _library.GetBookCopy(bookLoan.BookCopyId);
+
+                Book? book = _library.FindBookById(bookCopy.BookId);
+
+                Console.WriteLine($"{i + 1}. Title: {book.Title}");
+                Console.WriteLine($"Borrowed at: {bookLoan.BorrowedAt}");
+                Console.WriteLine("---------------------");
+            }
+
+            int userChoice = ReadInt("Select the number of the book you want to return: ");
+
+            if ((userChoice < 1 || userChoice > activeLoans.Count))
+            {
+                Console.WriteLine("Invalid selection");
+                return;
+            }
+
+            BookLoan activeLoan = activeLoans[userChoice - 1];
+            _library.ReturnBook(activeLoan.BookCopyId);
+
+            Console.WriteLine("Book returned successfully.");
+
+        }
+
+        private void DisplayBooksForSelection(IReadOnlyList<Book> books)
+        {
+            for (int i = 0; i < books.Count; i++)
+            {
+                Console.WriteLine($"{i + 1}. {books[i]}");
+                Console.WriteLine("---------------------");
+            }
+        }
+
         public void Run()
         {
             while (true)
@@ -256,6 +374,14 @@ namespace BookLibrary.UI
 
                     case "7":
                         FindBooksByCategory();
+                        break;
+
+                    case "8":
+                        BorrowBook();
+                        break;
+
+                    case "9":
+                        ReturnBook();
                         break;
 
                     case "0":
