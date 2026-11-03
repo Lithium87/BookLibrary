@@ -53,7 +53,17 @@ namespace BookLibrary
                     Path.Combine("Data", "bookLoans.json"),
                     serviceProvider.GetRequiredService<IFactory<BookLoan, BookLoanDto>>()));
 
+            services.AddSingleton<IFactory<Member, MemberDto>, MemberFactory>();
+
+            services.AddSingleton<IStorage<Member>>(serviceProvider =>
+                new JsonStorage<Member, MemberDto>(
+                    Path.Combine("Data", "members.json"),
+                    serviceProvider.GetRequiredService<IFactory<Member, MemberDto>>()));
+
             services.AddSingleton<ILibrary, Library>();
+            services.AddSingleton<BookCatalog>();
+            services.AddSingleton<LoanService>();
+            services.AddSingleton<MemberService>();
 
             services.AddSingleton<ConsoleMenu>();
 

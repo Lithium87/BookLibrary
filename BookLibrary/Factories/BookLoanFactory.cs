@@ -8,12 +8,16 @@ namespace BookLibrary.Factories
     {
         public BookLoan Create(BookLoanDto dto)
         {
-            return new BookLoan(dto.BookCopyId);
+            if(dto.MemberId is null || dto.MemberId == Guid.Empty)
+            {
+                throw new ArgumentException("Member ID cannot be null or empty.", nameof(dto));
+            }
+            return new BookLoan(dto.BookCopyId, dto.MemberId.Value);
         }
 
         public BookLoan Reconstitute(BookLoanDto dto)
         {
-            return new BookLoan(dto.Id, dto.BookCopyId, dto.BorrowedAt, dto.ReturnedAt);
+            return new BookLoan(dto.Id, dto.BookCopyId, dto.MemberId, dto.BorrowedAt, dto.ReturnedAt);
         }
     }
 }

@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using System.Globalization;
 using BookLibrary.Models;
 using BookLibrary.Services;
 
@@ -30,6 +31,7 @@ namespace BookLibrary.UI
             Console.WriteLine("7. Find books by category");
             Console.WriteLine("8. Borrow book");
             Console.WriteLine("9. Return book");
+            Console.WriteLine("10. Add member");
             Console.WriteLine("0. Exit");
             Console.WriteLine();
         }
@@ -66,6 +68,22 @@ namespace BookLibrary.UI
             }
         }
 
+        private Guid ReadGuid(string message)
+        {
+            while (true)
+            {
+                Console.Write(message);
+
+                if (Guid.TryParse(Console.ReadLine(), out Guid value)
+                    && value != Guid.Empty)
+                {
+                    return value;
+                }
+
+                Console.WriteLine("Please enter a valid Member ID.");
+            }
+        }
+
         private void DisplayBooks(IReadOnlyList<Book> books)
         {
             if (books.Count == 0)
@@ -92,7 +110,7 @@ namespace BookLibrary.UI
             try
             {                
 
-                Book book = new Book(Guid.NewGuid(), title, author, year, pages, isbn, category);
+                Book book = new Book(title, author, year, pages, isbn, category);
 
                 _library.AddBook(book);
 
@@ -234,25 +252,24 @@ namespace BookLibrary.UI
                     return;
                 }
 
-                if (books.Count == 1)
+                Book selectedBook;
+
+                Member? member = SelectMember();
+
+                if(member is null)
                 {
-                    Book book = books[0];
-                    Console.WriteLine($"Borrowing book: {book.Title}");
-
-                    IReadOnlyList<BookCopy> copies = _library.GetBookCopies(book.Id);
-                    int availableCopies = copies.Count(copy => copy.Available);
-
-                    if(availableCopies == 0)
-                    {
-                        Console.WriteLine("No available copies to borrow.");
-                        return;
-                    }
-
-                    _library.BorrowBook(book.Isbn);
-                    Console.WriteLine("Book borrowed successfully.");
+                    Console.WriteLine("No member selected. Cannot borrow book.");
+                    return;
                 }
 
-                if(books.Count > 1)
+                if (books.Count == 1)
+                {
+                    selectedBook = books[0];
+
+                    _library.BorrowBook(selectedBook.Isbn, member.Id);
+                    Console.WriteLine("Book borrowed successfully.");
+                }
+                else
                 {
                     Console.WriteLine("Multiple books found with the given title:");
                     DisplayBooksForSelection(books);
@@ -265,18 +282,10 @@ namespace BookLibrary.UI
                         return;
                     }
 
-                    Book selectedBook = books[userChoice - 1];
+                    selectedBook = books[userChoice - 1];
 
-                    IReadOnlyList<BookCopy> copies = _library.GetBookCopies(selectedBook.Id);
-                    int availableCopies = copies.Count(copy => copy.Available);
-
-                    if (availableCopies == 0)
-                    {
-                        Console.WriteLine("No available copies to borrow.");
-                        return;
-                    }
-
-                    _library.BorrowBook(selectedBook.Isbn);
+                    Console.WriteLine($"Borrowing book: {selectedBook.Title}");
+                    _library.BorrowBook(selectedBook.Isbn, member.Id);
                     Console.WriteLine("Book borrowed successfully.");
                 }
             }
@@ -336,6 +345,69 @@ namespace BookLibrary.UI
             }
         }
 
+        private void AddMember()
+        {
+            string name = ReadString("Member name: ");
+
+            DateTime dateOfBirth;
+
+            string dateInput = ReadString("Date of birth (dd.MM.yyyy): ");
+
+            if (!DateTime.TryParseExact(
+                dateInput,
+                "dd.MM.yyyy",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out dateOfBirth))
+            {
+                Console.WriteLine("Invalid date of birth. Use dd.MM.yyyy.");
+                return;
+            }
+
+            try
+            {
+                Member member = new Member(
+                    name,
+                    dateOfBirth,
+                    MemberRole.Member,
+                    MemberStatus.Active);
+
+                _library.AddMember(member);
+
+                Console.WriteLine("Member added successfully.");
+            }
+            catch (ArgumentException ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+
+        private Member? SelectMember()
+        {
+            IReadOnlyList<Member> members = _library.GetAllMembers();
+            if (members.Count == 0)
+            {
+                Console.WriteLine("No members found.");
+                return null;
+            }
+            for (int i = 0; i < members.Count; i++)
+            {
+                Console.WriteLine($"{i + 1}. {members[i].Name} | Role: {members[i].Role} | Status: {members[i].Status}");
+                Console.WriteLine("---------------------");
+            }
+            int userChoice = ReadInt("Select the number of the member: ");
+            if (userChoice < 1 || userChoice > members.Count)
+            {
+                Console.WriteLine("Invalid selection.");
+                return null;
+            }
+            return members[userChoice - 1];
+        }
+
         public void Run()
         {
             while (true)
@@ -382,6 +454,10 @@ namespace BookLibrary.UI
 
                     case "9":
                         ReturnBook();
+                        break;
+
+                    case "10":
+                        AddMember();
                         break;
 
                     case "0":

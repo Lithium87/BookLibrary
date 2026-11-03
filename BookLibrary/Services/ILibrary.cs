@@ -13,11 +13,13 @@ namespace BookLibrary.Services
         IReadOnlyList<Book> FindBooksByCategory(string category);
         IReadOnlyList<Book> GetAllBooks();
         IReadOnlyList<BookCopy> GetBookCopies(Guid bookId);
-        void BorrowBook(string isbn);
+        void BorrowBook(string isbn, Guid memberId);
         void ReturnBook(Guid bookCopyId);
         IReadOnlyList<BookLoan> GetActiveLoans();
         BookCopy? GetBookCopy(Guid bookCopyId);
         Book? FindBookById(Guid bookId);
+        IReadOnlyList<Member> GetAllMembers();
+        void AddMember(Member member);
 
         void SaveLibrary();
     }
