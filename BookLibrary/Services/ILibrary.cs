@@ -21,6 +21,10 @@ namespace BookLibrary.Services
         IReadOnlyList<Member> GetAllMembers();
         void AddMember(Member member);
 
+        void RemoveMember(Guid memberId);
+
+        void UpdateMemberStatus(Guid memberId, MemberStatus newStatus);
+
         void SaveLibrary();
     }
 }

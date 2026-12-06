@@ -32,6 +32,8 @@ namespace BookLibrary.UI
             Console.WriteLine("8. Borrow book");
             Console.WriteLine("9. Return book");
             Console.WriteLine("10. Add member");
+            Console.WriteLine("11. Remove member");
+            Console.WriteLine("12. Update member status");
             Console.WriteLine("0. Exit");
             Console.WriteLine();
         }
@@ -408,6 +410,81 @@ namespace BookLibrary.UI
             return members[userChoice - 1];
         }
 
+        private void RemoveMember()
+        {
+            Member? member = SelectMember();
+
+            if(member is null)
+            {
+                Console.WriteLine("No member selected.");
+                return;
+            }
+
+            try
+            {
+                _library.RemoveMember(member.Id);
+                Console.WriteLine("Member removed successfully.");
+            }
+            catch(ArgumentException ex)
+            {
+                Console.WriteLine($"Error removing member: {ex.Message}");
+            }
+            catch (InvalidOperationException ex)
+            {
+                Console.WriteLine($"Error removing member: {ex.Message}");
+            }
+        }
+
+        private void UpdateMemberStatus()
+        {
+            Member? member = SelectMember();
+
+            if (member is null)
+            {
+                Console.WriteLine("No member selected.");
+                return;
+            }
+
+            Console.WriteLine($"Current status: {member.Status}");
+            Console.WriteLine("1. Active");
+            Console.WriteLine("2. Suspended");
+
+            int choice = ReadInt("Select the new status: ");
+
+            MemberStatus newStatus;
+
+            switch (choice)
+            {
+                case 1:
+                    newStatus = MemberStatus.Active;
+                    break;
+
+                case 2:
+                    newStatus = MemberStatus.Suspended;
+                    break;
+
+                default:
+                    Console.WriteLine("Invalid selection.");
+                    return;
+            }
+
+            try
+            {
+                _library.UpdateMemberStatus(member.Id, newStatus);
+
+                Console.WriteLine(
+                    $"Member status successfully updated to {newStatus}.");
+            }
+            catch (ArgumentException ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+
         public void Run()
         {
             while (true)
@@ -458,6 +535,14 @@ namespace BookLibrary.UI
 
                     case "10":
                         AddMember();
+                        break;
+
+                    case "11":
+                        RemoveMember();
+                        break;
+
+                    case "12":
+                        UpdateMemberStatus();
                         break;
 
                     case "0":

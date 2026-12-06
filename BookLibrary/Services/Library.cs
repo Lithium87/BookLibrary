@@ -113,9 +113,24 @@ namespace BookLibrary.Services
             _memberService.AddMember(member);
         }
 
+        public void RemoveMember(Guid memberId)
+        {
+            if(_loanService.HasActiveLoans(memberId))
+            {
+                throw new InvalidOperationException($"Member with ID {memberId} has active loans and cannot be removed.");
+            }
+
+            _memberService.RemoveMember(memberId);
+        }
+
         public IReadOnlyList<Member> GetAllMembers()
         {
             return _memberService.GetAllMembers();
+        }
+
+        public void UpdateMemberStatus(Guid memberId, MemberStatus newStatus)
+        {
+            _memberService.UpdateMemberStatus(memberId, newStatus);
         }
     }
 }

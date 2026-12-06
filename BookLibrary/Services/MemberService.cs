@@ -61,5 +61,17 @@ namespace BookLibrary.Services
             }
             _members.Remove(member);
         }
+
+        public void UpdateMemberStatus(Guid memberId, MemberStatus newStatus)
+        {
+            Member? member = FindMemberById(memberId);
+
+            if (member is null)
+            {
+                throw new InvalidOperationException($"No member found with Id {memberId}.");
+            }
+
+            member.UpdateStatus(newStatus);
+        }
     }
 }

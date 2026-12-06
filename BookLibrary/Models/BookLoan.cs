@@ -9,11 +9,16 @@ namespace BookLibrary.Models
         public DateTime BorrowedAt { get; private set; }
         public DateTime? ReturnedAt { get; private set; }
 
-        public BookLoan(Guid bookCopyId, Guid? memberId)
+        public BookLoan(Guid bookCopyId, Guid memberId)
         {
             if(memberId == Guid.Empty)
             {
                 throw new ArgumentException("Member ID cannot be empty.", nameof(memberId));
+            }
+
+            if(bookCopyId == Guid.Empty)
+            {
+                throw new ArgumentException("Book copy ID cannot be empty.", nameof(bookCopyId));
             }
 
             Id = Guid.NewGuid();
@@ -25,9 +30,24 @@ namespace BookLibrary.Models
 
         internal BookLoan(Guid id, Guid bookCopyId, Guid? memberId, DateTime borrowedAt, DateTime? returnedAt)
         {
-            if(memberId == Guid.Empty)
+            if(id == Guid.Empty)
+            {
+                throw new ArgumentException("Loan ID cannot be empty.", nameof(id));
+            }
+
+            if(bookCopyId == Guid.Empty)
+            {
+                throw new ArgumentException("Book copy ID cannot be empty.", nameof(bookCopyId));
+            }
+
+            if (memberId == Guid.Empty)
             {
                 throw new ArgumentException("Member ID cannot be empty.", nameof(memberId));
+            }
+
+            if(returnedAt.HasValue && returnedAt.Value < borrowedAt)
+            {
+                throw new ArgumentException("Returned date cannot be earlier than borrowed date.", nameof(returnedAt));
             }
 
             Id = id;

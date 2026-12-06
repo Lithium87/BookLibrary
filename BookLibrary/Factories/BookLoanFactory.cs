@@ -8,7 +8,12 @@ namespace BookLibrary.Factories
     {
         public BookLoan Create(BookLoanDto dto)
         {
-            if(dto.MemberId is null || dto.MemberId == Guid.Empty)
+            if(dto is null)
+            {
+                throw new ArgumentNullException(nameof(dto), "BookLoanDto cannot be null.");
+            }
+
+            if (dto.MemberId is null || dto.MemberId == Guid.Empty)
             {
                 throw new ArgumentException("Member ID cannot be null or empty.", nameof(dto));
             }

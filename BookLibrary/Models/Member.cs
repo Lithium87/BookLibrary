@@ -51,5 +51,14 @@ namespace BookLibrary.Models
             :this(Guid.NewGuid(), name, dateOfBirth, role, status)
         {            
         }
+
+        public void UpdateStatus(MemberStatus newStatus)
+        {
+            if (!Enum.IsDefined(typeof(MemberStatus), newStatus))
+            {
+                throw new ArgumentException("Invalid member status.", nameof(newStatus));
+            }
+            this.Status = newStatus;
+        }
     }
 }

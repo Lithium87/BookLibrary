@@ -103,6 +103,16 @@ namespace BookLibrary.Services
                 .ToList();
         }
 
+        public bool HasActiveLoans(Guid memberId)
+        {
+            if(memberId == Guid.Empty)
+            {
+                throw new ArgumentException("Member ID is required.", nameof(memberId));
+            }
+
+            return _bookLoans.Any(bl => bl.MemberId == memberId && bl.ReturnedAt is null);
+        }
+
         public void SaveLoans()
         {
             _bookLoanStorage.Save(_bookLoans);
